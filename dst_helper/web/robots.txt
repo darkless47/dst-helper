@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dst.doroo.top/sitemap.xml

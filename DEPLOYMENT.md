@@ -113,6 +113,27 @@ with Uvicorn's `--forwarded-allow-ips` or `FORWARDED_ALLOW_IPS`. Application dat
 initialized during lifespan startup before any requests are served. The existing
 synchronous SQLite reads and calculations run in Starlette's thread pool.
 
+## Search engine discovery
+
+The app serves `/sitemap.xml` with the three public page URLs at
+`https://dst.doroo.top`: `/`, `/cooking`, and `/farming`. `/robots.txt` allows
+crawling and advertises the sitemap. Both files are included in the Docker image
+and served through the existing Nginx proxy without additional configuration.
+If the public domain changes, update `dst_helper/web/sitemap.xml` and
+`dst_helper/web/robots.txt` together.
+
+After deploying, verify both public files:
+
+```sh
+curl --fail https://dst.doroo.top/sitemap.xml
+curl --fail https://dst.doroo.top/robots.txt
+```
+
+In Google Search Console, verify ownership of the site and submit
+`https://dst.doroo.top/sitemap.xml` in the Sitemaps report. A sitemap helps Google
+discover pages; it is not required for indexing and does not guarantee indexing.
+See [Google's sitemap guide](https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview).
+
 ## Updates and checks
 
 ```sh
