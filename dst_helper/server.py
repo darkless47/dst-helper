@@ -13,11 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'DST_Cooking_Data_v0_1'))
 from handbook import server as cooking
 from .farming import FarmingPlanner
+from .site import create_site_routes
 
 WEB = Path(__file__).with_name('web')
 STATIC = {'/': ('home.html', 'text/html'), '/farming': ('farming.html', 'text/html'),
-          '/sitemap.xml': ('sitemap.xml', 'application/xml'),
-          '/robots.txt': ('robots.txt', 'text/plain'),
           '/home.js': ('home.js', 'text/javascript'),
           '/helper.css': ('helper.css', 'text/css'), '/farming.js': ('farming.js', 'text/javascript')}
 
@@ -51,6 +50,7 @@ def create_app(database=cooking.DEFAULT_DATABASE, assets_root=cooking.DEFAULT_AS
 
     return cooking.create_app(database, assets_root, settings_path, exclusions_path,
                               static=static, initialize=initialize, extra_routes=[
+                                  *create_site_routes(WEB),
                                   Route('/api/farming', farming_overview),
                                   Route('/api/farming/analyze', farming_analyze, methods=['POST']),
                               ])

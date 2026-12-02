@@ -94,6 +94,11 @@ docker compose up -d --build
 The container publishes `127.0.0.1:8765` for your existing host Nginx on port 80.
 The image includes the runtime data and images, runs as a non-root user, and has a
 `/healthz` check. Compose uses a read-only filesystem and needs no persistent volume.
+For a public site, copy `.env.example` to an ignored `.env` file and configure
+`PUBLIC_BASE_URL` and optional `GOOGLE_SITE_VERIFICATION_FILE`. Existing `.env`
+files can be edited to add these settings while preserving proxy configuration.
+Compose passes them to the app at runtime; no domain or verification token needs
+to be committed. Both settings can be left blank for local use.
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the Cloudflare Tunnel/Nginx configuration,
 trusted proxy addresses, setup without Docker, checks, and updates.
 

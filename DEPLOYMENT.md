@@ -8,6 +8,12 @@ browser; the application does not need a persistent server volume.
 
 ## Docker behind your existing Nginx
 
+For a public deployment, copy `.env.example` to `.env` beside
+`docker-compose.yml` if you do not already have one, then fill in your site
+settings as described below. Preserve any existing proxy settings in `.env`.
+Compose reads the file and passes the supported values into the container at
+runtime; the file is ignored by Git and excluded from the Docker build context.
+
 From the repository root on the server:
 
 ```sh
@@ -115,24 +121,75 @@ synchronous SQLite reads and calculations run in Starlette's thread pool.
 
 ## Search engine discovery
 
-The app serves `/sitemap.xml` with the three public page URLs at
-`https://dst.doroo.top`: `/`, `/cooking`, and `/farming`. `/robots.txt` allows
-crawling and advertises the sitemap. Both files are included in the Docker image
-and served through the existing Nginx proxy without additional configuration.
-If the public domain changes, update `dst_helper/web/sitemap.xml` and
-`dst_helper/web/robots.txt` together.
+Configure your own public origin and optional Google verification filename in
+the ignored `.env` file. The following values are examples; use your domain and
+the filename provided by your own Google Search Console account:
+
+```dotenv
+PUBLIC_BASE_URL=https://helper.example.com
+GOOGLE_SITE_VERIFICATION_FILE=google0123456789abcdef.html
+```
+
+`PUBLIC_BASE_URL` must be an HTTP(S) origin without credentials, a path, query,
+or fragment. A trailing slash is optional. The app renders the
+`dst_helper/web/sitemap.xml` template with this origin for `/`, `/cooking`, and
+`/farming`. `/robots.txt` allows crawling and advertises the configured sitemap.
+No Nginx configuration change is needed.
+
+Both settings are optional. With an empty `PUBLIC_BASE_URL`, `/sitemap.xml`
+returns 404 and `/robots.txt` omits the sitemap line. With an empty
+`GOOGLE_SITE_VERIFICATION_FILE`, no Google verification endpoint is registered.
+The rest of the app works normally. Invalid nonempty settings prevent app
+creation with a configuration error instead of publishing incorrect URLs.
 
 After deploying, verify both public files:
 
 ```sh
-curl --fail https://dst.doroo.top/sitemap.xml
-curl --fail https://dst.doroo.top/robots.txt
+curl --fail https://helper.example.com/sitemap.xml
+curl --fail https://helper.example.com/robots.txt
 ```
 
 In Google Search Console, verify ownership of the site and submit
-`https://dst.doroo.top/sitemap.xml` in the Sitemaps report. A sitemap helps Google
+your site's `/sitemap.xml` URL in the Sitemaps report. A sitemap helps Google
 discover pages; it is not required for indexing and does not guarantee indexing.
 See [Google's sitemap guide](https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview).
+
+### Google Search Console HTML verification
+
+Set `GOOGLE_SITE_VERIFICATION_FILE` to the exact filename downloaded from Google
+Search Console, such as `google0123456789abcdef.html`. The app serves that one
+filename at the site root with the standard response:
+
+```text
+google-site-verification: google0123456789abcdef.html
+```
+
+Confirm it matches Google's downloaded file. No verification HTML file or
+deployment-specific route needs to be committed to the repository.
+
+After pulling the changes and running `docker compose up -d --build`, check:
+
+```sh
+curl --fail https://helper.example.com/google0123456789abcdef.html
+```
+
+Then click **Verify** in Search Console for your site's URL-prefix property.
+Keep the environment setting after verification so Google can recheck ownership.
+See [Google's ownership verification instructions](https://support.google.com/webmasters/answer/9008080).
+
+### Applying environment changes
+
+After changing only `.env`, recreate the container to apply the new values; an
+image rebuild is unnecessary:
+
+```sh
+docker compose up -d --force-recreate
+```
+
+When running Python directly, the app reads the process environment and does
+not automatically load `.env`. Set the same variables in your shell or configure
+your service manager to load the file (for example, systemd's `EnvironmentFile`).
+The CLI and ASGI entry points both use these settings.
 
 ## Updates and checks
 
